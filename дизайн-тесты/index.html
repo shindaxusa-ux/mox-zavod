@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тестовые дизайны завода</title>
+<meta name="claude:search" content="Образец стиля для браузерной игры-автоматизации: одна и та же маленькая производственная цепочка (бур на руде, лента, манипулятор, печь, ящик) в трёх оформлениях — светлый чертёж, игрушечный объёмный и ночной завод. Сцена живая: руда едет по ленте, печь плавит слитки, можно подсветить узкие места и нажать на постройку.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE  игра: спокойная, мастеровая, без крика
+   IDEA   витрина-образец: одна и та же работающая цепочка в трёх «отделках», как образцы материала
+   PICTURE живая сцена завода на холсте, ширина экрана, рядом счётчики
+   COLOUR своя палитра у каждого стиля, страница перекрашивается вместе со сценой
+   TYPE   Onest для всего, жирный для заголовка и цифр
+   LAYOUT заголовок и переключатель сверху, сцена во всю ширину, под ней счётчики и подсказка; на телефоне всё в столбик */
+:root{--bg:#eef3f9;--ink:#13233d;--mut:#5a6b85;--card:#fff;--line:#c9d5e5;--acc:#2f6fe0}
+body[data-style=toy]{--bg:#f3e7cc;--ink:#3b2a1a;--mut:#7a6249;--card:#fff8ea;--line:#e0cba3;--acc:#d8573e}
+body[data-style=night]{--bg:#0f1117;--ink:#e8ecf3;--mut:#8b94a7;--card:#181c25;--line:#2a303c;--acc:#ff9a3c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,sans-serif;overflow-x:clip;transition:background .3s,color .3s}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(16px,3vw,36px) max(16px,4vw)}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;font-weight:800}
+.lead{margin:0 0 18px;color:var(--mut);max-width:62ch}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.pick button{font:inherit;color:var(--ink);text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 14px;min-height:56px;cursor:pointer}
+.pick button b{display:block;font-size:17px}
+.pick button span{font-size:14px;color:var(--mut)}
+.pick button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.pick button:focus-visible,.bar button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.stage{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
+canvas{display:block;width:100%;touch-action:manipulation;cursor:pointer}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:12px}
+.num{font-weight:800;font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.num small{font-weight:400;font-size:14px;color:var(--mut);margin-right:6px}
+.bar button{font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:10px;padding:8px 14px;min-height:44px;cursor:pointer;margin-left:auto}
+.bar button[aria-pressed=true]{border-color:var(--acc)}
+.info{margin:10px 0 0;min-height:1.5em;color:var(--mut)}
+.info b{color:var(--ink)}
+.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+.notes h2{font-size:18px;margin:0 0 6px}
+.notes ul{margin:0;padding-left:20px;color:var(--mut)}
+.notes p{margin:0;color:var(--mut)}
+@media(max-width:640px){.pick{gap:6px}.pick button{padding:8px 6px;text-align:center}.pick button b{font-size:15px}.pick button span{display:none}.lead{font-size:15px}.notes{grid-template-columns:1fr}.bar button{margin-left:0}}
+@media(prefers-reduced-motion:reduce){body{transition:none}}
+</style>
+</head>
+<body data-style="plan">
+<div class="wrap">
+  <h1>Тестовые дизайны</h1>
+  <p class="lead">Одна и та же цепочка в трёх стилях: бур добывает руду, лента везёт её к печи, манипуляторы перекладывают, слитки уходят в ящик. Сцена живая. Нажми на постройку, чтобы узнать, что она делает.</p>
+  <div class="pick" role="group" aria-label="Стиль">
+    <button id="s-plan" data-s="plan" aria-pressed="true"><b>Чертёж</b><span>светлый, чистые линии, инженерно</span></button>
+    <button id="s-toy" data-s="toy" aria-pressed="false"><b>Игрушечный</b><span>объём, мягкие тени, тёплые цвета</span></button>
+    <button id="s-night" data-s="night" aria-pressed="false"><b>Ночной завод</b><span>тёмный, металл, свет печей</span></button>
+  </div>
+  <div class="stage" id="stage"><canvas id="cv" aria-label="Живая сцена производственной цепочки"></canvas></div>
+  <div class="bar">
+    <span class="num"><small>Добыто руды</small><span id="c-ore">0</span></span>
+    <span class="num"><small>Слитков в ящике</small><span id="c-plate">0</span></span>
+    <button id="t-heat" aria-pressed="false">Подсветить узкие места</button>
+  </div>
+  <p class="info" id="info">Подсказка: бур копает быстрее, чем плавит печь. Включи подсветку и увидишь, где затор.</p>
+  <div class="notes">
+    <div><h2>На что смотреть</h2><ul><li>Какой стиль приятнее глазу через минуту, а не в первую секунду</li><li>Видно ли, что едет по ленте и куда</li><li>Понятно ли, какая постройка работает, а какая стоит</li><li>Как это выглядит на телефоне</li></ul></div>
+    <div><h2>Что это</h2><p>Это образец оформления, а не игра. Механика во всех трёх стилях одинаковая, меняется только вид. Всё нарисовано кодом, без картинок. Выбранный стиль дальше доведём до полной игры, его можно смешивать с другими.</p></div>
+  </div>
+</div>
+<script>
+{
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),stage=document.getElementById('stage');
+const COLS=10,ROWS=6;
+let W=0,H=0,T=0,ox=0,oy=0,dpr=1,style='plan',heat=false,sel=null;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- симуляция ---------- */
+const V=1.4; // скорость ленты, клеток в секунду
+const S={t:0,b1:[],b2:[],mined:0,chest:0,
+  drill:{cd:.3,blocked:false,ang:0},
+  ins1:{st:'idle',p:0},ins2:{st:'idle',p:0},
+  fur:{inp:0,out:0,prog:0,busy:false}};
+const L1=3,L2=2; // длины лент
+function moveBelt(b,len,dt){
+  b.sort((a,c)=>c.s-a.s);
+  for(let i=0;i<b.length;i++){
+    const lim=i===0?len-.15:b[i-1].s-.4;
+    b[i].s=Math.max(b[i].s,Math.min(b[i].s+V*dt,lim));
+  }
+}
+function step(dt){
+  S.t+=dt;
+  const d=S.drill;
+  d.cd-=dt;
+  if(d.cd<=0){
+    if(!S.b1.some(i=>i.s<.55)){S.b1.push({k:'ore',s:.15});S.mined++;d.cd=1;d.blocked=false}
+    else{d.cd=0;d.blocked=true}
+  }
+  if(!d.blocked)d.ang+=dt*7;
+  moveBelt(S.b1,L1,dt);
+  const f=S.fur,a=S.ins1;
+  if(a.st==='idle'){
+    const fr=S.b1[0];
+    if(f.inp<3&&fr&&fr.s>=L1-.2){S.b1.shift();a.st='go';a.p=0}
+  }else if(a.st==='go'){a.p+=dt/.5;if(a.p>=1){f.inp++;a.st='back';a.p=0}}
+  else{a.p+=dt/.4;if(a.p>=1){a.st='idle';a.p=0}}
+  if(!f.busy&&f.inp>0){f.inp--;f.busy=true;f.prog=0}
+  if(f.busy){f.prog=Math.min(1,f.prog+dt/2.2);if(f.prog>=1&&f.out<3){f.out++;f.busy=false}}
+  const b=S.ins2;
+  if(b.st==='idle'){
+    if(f.out>0&&!S.b2.some(i=>i.s<.9)){f.out--;b.st='go';b.p=0}
+  }else if(b.st==='go'){b.p+=dt/.5;if(b.p>=1){S.b2.push({k:'plate',s:.5});b.st='back';b.p=0}}
+  else{b.p+=dt/.4;if(b.p>=1){b.st='idle';b.p=0}}
+  moveBelt(S.b2,L2,dt);
+  if(S.b2[0]&&S.b2[0].s>=L2-.16){S.b2.shift();S.chest++}
+}
+function state(id){ // ok | wait | jam
+  const f=S.fur;
+  if(id==='drill')return S.drill.blocked?'jam':'ok';
+  if(id==='fur')return f.busy?(f.prog>=1?'jam':'ok'):'wait';
+  if(id==='ins1')return S.ins1.st!=='idle'?'ok':'wait';
+  if(id==='ins2')return S.ins2.st!=='idle'?'ok':'wait';
+  return 'ok';
+}
+const BLD={'1,2':'drill','5,2':'ins1','6,2':'fur','7,2':'ins2','8,4':'chest'};
+const NAME={drill:'Бур',ins1:'Манипулятор',ins2:'Манипулятор',fur:'Печь',chest:'Ящик'};
+function describe(id){
+  const s=state(id),f=S.fur;
+  if(id==='drill')return s==='jam'?'стоит: лента забита, руду некуда класть':'копает руду, одна штука в секунду';
+  if(id==='fur')return s==='ok'?'плавит руду в слиток, 2,2 секунды на штуку':s==='jam'?'стоит: выход забит':'ждёт руду';
+  if(id==='ins1')return s==='ok'?'несёт руду с ленты в печь':'ждёт: печь полна или на ленте пусто';
+  if(id==='ins2')return s==='ok'?'выносит слиток из печи на ленту':'ждёт готовый слиток';
+  return 'принимает слитки, внутри '+S.chest;
+}
+
+/* ---------- стили ---------- */
+const ST={
+  plan:{bg:'#f4f7fb',grid:'#dbe3ee',ink:'#1d3b66',fill:'#ffffff',ore:'#8796ab',oreItem:'#5f6e86',plate:'#2f6fe0',belt:'#eaf0f8',hot:'#ff6a2b'},
+  toy:{bg:'#ecd9ae',grid:'#e0c993',ink:'#3b2a1a',fill:'#fff',ore:'#c9764a',oreItem:'#8d4a2b',plate:'#c9d6e6',belt:'#5b5f6b',hot:'#ff8a3d',
+    drill:'#f2b63d',fur:'#d8573e',chest:'#b9814f',ins:'#2aa6a0'},
+  night:{bg:'#14171e',grid:'#1d212a',ink:'#c7ceda',fill:'#2b313c',ore:'#223040',oreItem:'#7fd1ff',plate:'#ffd28a',belt:'#262b34',hot:'#ff9a3c',edge:'#4b5361'}
+};
+const HEAT={ok:'#2fbf71',wait:'#f2b232',jam:'#e5484d'};
+
+function rr(x,y,w,h,r){cx.beginPath();cx.roundRect(x,y,w,h,r)}
+function shade(hex,k){ // k>0 светлее, k<0 темнее
+  const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;
+  const m=k>0?255:0,a=Math.abs(k);
+  r=Math.round(r+(m-r)*a);g=Math.round(g+(m-g)*a);b=Math.round(b+(m-b)*a);
+  return `rgb(${r},${g},${b})`;
+}
+let seed=7;function rnd(){seed=seed*16807%2147483647;return seed/2147483647}
+
+function ground(p){
+  cx.fillStyle=p.bg;cx.fillRect(0,0,W,H);
+  if(style==='toy'){
+    seed=11;cx.fillStyle=p.grid;
+    for(let i=0;i<90;i++){const x=rnd()*W,y=rnd()*H,r=(1+rnd()*2.5)*T/40;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill()}
+  }else{
+    cx.strokeStyle=p.grid;cx.lineWidth=1;cx.beginPath();
+    for(let c=0;c<=COLS;c++){cx.moveTo(ox+c*T+.5,oy);cx.lineTo(ox+c*T+.5,oy+ROWS*T)}
+    for(let r=0;r<=ROWS;r++){cx.moveTo(ox,oy+r*T+.5);cx.lineTo(ox+COLS*T,oy+r*T+.5)}
+    cx.stroke();
+  }
+  // рудное поле: колонки 0–1, ряды 1–3
+  const x=ox+.08*T,y=oy+1.08*T,w=1.84*T,h=2.84*T;
+  if(style==='plan'){
+    cx.save();rr(x,y,w,h,6);cx.clip();cx.strokeStyle=p.ore;cx.lineWidth=1;cx.beginPath();
+    for(let k=-h;k<w;k+=T/6){cx.moveTo(x+k,y+h);cx.lineTo(x+k+h,y)}
+    cx.stroke();cx.restore();
+    cx.setLineDash([5,4]);cx.strokeStyle=p.ink;cx.lineWidth=1.2;rr(x,y,w,h,6);cx.stroke();cx.setLineDash([]);
+    label('руда',ox+1*T,oy+4.25*T,p);
+  }else if(style==='toy'){
+    rr(x,y,w,h,T*.35);cx.fillStyle=shade(p.ore,.25);cx.fill();
+    seed=3;for(let i=0;i<16;i++){const px=x+.2*T+rnd()*(w-.4*T),py=y+.2*T+rnd()*(h-.4*T),r=T*(.07+rnd()*.08);
+      cx.fillStyle=shade(p.ore,-.25);cx.beginPath();cx.ellipse(px,py+r*.35,r,r*.7,0,0,7);cx.fill();
+      cx.fillStyle=p.ore;cx.beginPath();cx.ellipse(px,py,r,r*.7,0,0,7);cx.fill()}
+  }else{
+    rr(x,y,w,h,8);cx.fillStyle=p.ore;cx.fill();
+    seed=5;for(let i=0;i<22;i++){const px=x+rnd()*w,py=y+rnd()*h,tw=.5+.5*Math.sin(S.t*2+i);
+      cx.fillStyle=`rgba(127,209,255,${.25+.55*tw})`;cx.beginPath();cx.arc(px,py,T*.035,0,7);cx.fill()}
+  }
+}
+function label(t,x,y,p){
+  if(style!=='plan')return;
+  cx.fillStyle=p.ink;cx.globalAlpha=.7;cx.font=`${Math.max(11,T*.22)}px Onest,sans-serif`;cx.textAlign='center';cx.fillText(t,x,y);cx.globalAlpha=1;
+}
+function belt(cells,dir,p){
+  for(const [c,r] of cells){
+    const X=ox+c*T,Y=oy+r*T,hz=dir==='h';
+    const bx=hz?X:X+.2*T,by=hz?Y+.2*T:Y,bw=hz?T:.6*T,bh=hz?.6*T:T;
+    if(style==='toy'){cx.fillStyle='rgba(60,40,20,.18)';cx.fillRect(bx,by+.08*T,bw,bh)}
+    cx.fillStyle=p.belt;cx.fillRect(bx,by,bw,bh);
+    cx.save();cx.beginPath();cx.rect(bx,by,bw,bh);cx.clip();
+    const off=reduce?0:(S.t*V)%1/3;
+    cx.strokeStyle=style==='plan'?p.ink:style==='toy'?'#8a8f9c':'rgba(87,199,255,.45)';cx.lineWidth=style==='plan'?1:2;
+    cx.globalAlpha=style==='plan'?.45:1;cx.beginPath();
+    for(let k=-1;k<4;k++){const q=(k/3+off)*T;
+      if(hz){cx.moveTo(X+q-.1*T,by+.12*T);cx.lineTo(X+q+.05*T,by+bh/2);cx.lineTo(X+q-.1*T,by+bh-.12*T)}
+      else{cx.moveTo(bx+.12*T,Y+q-.1*T);cx.lineTo(bx+bw/2,Y+q+.05*T);cx.lineTo(bx+bw-.12*T,Y+q-.1*T)}}
+    cx.stroke();cx.globalAlpha=1;cx.restore();
+    if(style==='plan'){cx.strokeStyle=p.ink;cx.lineWidth=1.5;cx.strokeRect(bx+.5,by+.5,bw-1,bh-1)}
+    if(style==='night'){cx.strokeStyle=p.edge;cx.lineWidth=1;cx.strokeRect(bx+.5,by+.5,bw-1,bh-1)}
+  }
+}
+function box(c,r,col,p,inset=.1){
+  const s=(1-inset*2)*T,x=ox+(c+inset)*T,y=oy+(r+inset)*T;
+  if(style==='plan'){cx.fillStyle=p.fill;cx.fillRect(x,y,s,s);cx.strokeStyle=p.ink;cx.lineWidth=2;cx.strokeRect(x,y,s,s)}
+  else if(style==='toy'){
+    cx.fillStyle='rgba(60,40,20,.22)';cx.beginPath();cx.ellipse(x+s/2,y+s+.02*T,s*.55,.12*T,0,0,7);cx.fill();
+    rr(x,y+.1*T,s,s-.06*T,T*.16);cx.fillStyle=shade(col,-.28);cx.fill();
+    rr(x,y,s,s-.1*T,T*.16);cx.fillStyle=col;cx.fill();
+    rr(x+.06*T,y+.04*T,s-.12*T,.1*T,T*.05);cx.fillStyle=shade(col,.35);cx.fill();
+  }else{
+    rr(x,y,s,s,5);cx.fillStyle=p.fill;cx.fill();cx.strokeStyle=p.edge;cx.lineWidth=1.5;cx.stroke();
+    cx.strokeStyle='rgba(255,255,255,.12)';cx.beginPath();cx.moveTo(x+4,y+2.5);cx.lineTo(x+s-4,y+2.5);cx.stroke();
+  }
+  return {x,y,s};
+}
+function lamp(b,id){
+  if(style!=='night')return;
+  cx.fillStyle=HEAT[state(id)];cx.beginPath();cx.arc(b.x+b.s-.12*T,b.y+.12*T,.05*T,0,7);cx.fill();
+}
+function drill(p){
+  const b=box(1,2,p.drill,p),mx=b.x+b.s/2,my=b.y+b.s/2-(style==='toy'?.05*T:0);
+  cx.save();cx.translate(mx,my);cx.rotate(S.drill.ang);
+  cx.strokeStyle=style==='plan'?p.ink:style==='toy'?'#5a3d10':p.oreItem;cx.lineWidth=style==='plan'?2:3;cx.lineCap='round';
+  cx.beginPath();for(let k=0;k<3;k++){const a=k*2.094;cx.moveTo(0,0);cx.lineTo(Math.cos(a)*.24*T,Math.sin(a)*.24*T)}cx.stroke();
+  cx.restore();
+  cx.fillStyle=style==='plan'?p.ink:style==='toy'?'#5a3d10':p.edge;cx.beginPath();cx.arc(mx,my,.07*T,0,7);cx.fill();
+  // носик выхода
+  cx.fillStyle=style==='plan'?p.ink:style==='toy'?shade(p.drill,-.35):p.edge;
+  cx.beginPath();cx.moveTo(b.x+b.s,my-.1*T);cx.lineTo(b.x+b.s+.08*T,my);cx.lineTo(b.x+b.s,my+.1*T);cx.fill();
+  lamp(b,'drill');label('бур',mx,oy+3.25*T,p);
+}
+function furnace(p){
+  const f=S.fur,b=box(6,2,p.fur,p),mx=b.x+b.s/2,my=b.y+b.s/2;
+  const hotK=f.busy&&f.prog<1?.6+.4*Math.sin(S.t*9):0;
+  if(style==='night'&&hotK){const g=cx.createRadialGradient(mx,my,0,mx,my,T*1.2);g.addColorStop(0,`rgba(255,140,50,${.35*hotK})`);g.addColorStop(1,'rgba(255,140,50,0)');cx.fillStyle=g;cx.fillRect(mx-T*1.2,my-T*1.2,T*2.4,T*2.4)}
+  const wx=mx-.2*T,wy=my-.08*T,ww=.4*T,wh=.26*T;
+  rr(wx,wy,ww,wh,style==='plan'?2:T*.06);
+  cx.fillStyle=hotK?p.hot:style==='plan'?p.bg:style==='toy'?'#5a2418':'#11141a';cx.globalAlpha=hotK?.55+.45*hotK:1;cx.fill();cx.globalAlpha=1;
+  if(style==='plan'){cx.strokeStyle=p.ink;cx.lineWidth=1.5;cx.stroke()}
+  // труба и дым
+  const tx=b.x+b.s*.72,ty=b.y-(style==='plan'?0:.02*T);
+  cx.fillStyle=style==='plan'?p.ink:style==='toy'?shade(p.fur,-.35):p.edge;cx.fillRect(tx,ty-.14*T,.12*T,.16*T);
+  if(f.busy&&!reduce)for(let k=0;k<3;k++){const ph=(S.t*.7+k/3)%1;
+    cx.fillStyle=style==='night'?`rgba(140,150,170,${.35*(1-ph)})`:style==='toy'?`rgba(255,255,255,${.7*(1-ph)})`:`rgba(29,59,102,${.25*(1-ph)})`;
+    cx.beginPath();cx.arc(tx+.06*T+Math.sin(ph*6)*.05*T,ty-.2*T-ph*.5*T,(.05+ph*.08)*T,0,7);cx.fill()}
+  // запас на входе и выходе
+  for(let k=0;k<f.inp;k++)item('ore',b.x+.18*T+k*.13*T,b.y+b.s-.16*T,p,.55);
+  for(let k=0;k<f.out;k++)item('plate',b.x+b.s-.18*T-k*.13*T,b.y+b.s-.16*T,p,.55);
+  lamp(b,'fur');label('печь',mx,oy+3.25*T,p);
+}
+function chest(p){
+  const b=box(8,4,p.chest,p,.14);
+  cx.strokeStyle=style==='plan'?p.ink:style==='toy'?shade(p.chest,-.35):p.edge;cx.lineWidth=style==='plan'?1.2:2;
+  cx.beginPath();cx.moveTo(b.x,b.y+b.s*.38);cx.lineTo(b.x+b.s,b.y+b.s*.38);cx.stroke();
+  cx.fillStyle=style==='night'?p.plate:style==='plan'?p.ink:'#fff';cx.font=`800 ${Math.max(12,T*.26)}px Onest,sans-serif`;cx.textAlign='center';
+  cx.fillText(S.chest,b.x+b.s/2,b.y+b.s*.82);
+  label('ящик',b.x+b.s/2,oy+5.25*T,p);
+}
+function inserter(id,c,p){
+  const a=S[id],pv={x:ox+(c+.5)*T,y:oy+2.5*T};
+  let ang=Math.PI;
+  if(a.st==='go')ang=Math.PI*(1-ease(a.p));else if(a.st==='back')ang=Math.PI*ease(a.p);
+  const col=style==='toy'?p.ins:style==='plan'?p.ink:p.ink;
+  // основание
+  if(style==='toy'){cx.fillStyle='rgba(60,40,20,.22)';cx.beginPath();cx.ellipse(pv.x,pv.y+.24*T,.26*T,.08*T,0,0,7);cx.fill()}
+  cx.fillStyle=style==='plan'?p.fill:style==='toy'?shade(col,-.2):p.fill;cx.strokeStyle=style==='night'?p.edge:style==='plan'?p.ink:shade(col,-.4);cx.lineWidth=1.5;
+  cx.beginPath();cx.arc(pv.x,pv.y+.08*T,.2*T,0,7);cx.fill();cx.stroke();
+  const ex=pv.x+Math.cos(ang)*.62*T,ey=pv.y-Math.sin(ang)*.5*T;
+  cx.strokeStyle=style==='night'?'#9aa3b2':col;cx.lineWidth=style==='plan'?2.5:T*.09;cx.lineCap='round';
+  cx.beginPath();cx.moveTo(pv.x,pv.y);cx.lineTo(ex,ey);cx.stroke();
+  cx.fillStyle=style==='night'?'#9aa3b2':col;cx.beginPath();cx.arc(pv.x,pv.y,.07*T,0,7);cx.fill();
+  if(a.st==='go')item(id==='ins1'?'ore':'plate',ex,ey,p,.8);
+  if(style==='night'){const s=state(id);cx.fillStyle=HEAT[s];cx.beginPath();cx.arc(pv.x,pv.y+.08*T,.04*T,0,7);cx.fill()}
+}
+function ease(t){return t<.5?2*t*t:1-(-2*t+2)**2/2}
+function item(k,x,y,p,sc=1){
+  const r=.13*T*sc;
+  if(style==='night'){cx.shadowColor=k==='ore'?p.oreItem:p.plate;cx.shadowBlur=8}
+  if(k==='ore'){
+    if(style==='toy'){cx.fillStyle=shade(p.oreItem,-.3);cx.beginPath();cx.ellipse(x,y+r*.3,r,r*.8,0,0,7);cx.fill()}
+    cx.fillStyle=p.oreItem;cx.beginPath();cx.ellipse(x,y,r,r*.85,0,0,7);cx.fill();
+  }else{
+    if(style==='toy'){rr(x-r,y-r*.6+r*.3,2*r,1.2*r,r*.3);cx.fillStyle=shade(p.plate,-.3);cx.fill()}
+    rr(x-r,y-r*.6,2*r,1.2*r,r*.3);cx.fillStyle=p.plate;cx.fill();
+    if(style!=='night'){cx.fillStyle='rgba(255,255,255,.55)';cx.fillRect(x-r*.7,y-r*.4,r*1.1,r*.22)}
+  }
+  cx.shadowBlur=0;
+}
+function rings(){
+  if(!heat)return;
+  const spots={drill:[1,2],ins1:[5,2],fur:[6,2],ins2:[7,2]};
+  for(const id in spots){const [c,r]=spots[id],s=state(id);
+    cx.strokeStyle=HEAT[s];cx.lineWidth=3;cx.globalAlpha=.9;rr(ox+c*T+3,oy+r*T+3,T-6,T-6,8);cx.stroke();
+    cx.globalAlpha=.16;cx.fillStyle=HEAT[s];cx.fill();cx.globalAlpha=1}
+  if(S.drill.blocked&&S.fur.busy){
+    const k=reduce?1:.5+.5*Math.sin(S.t*5);
+    cx.strokeStyle=HEAT.jam;cx.lineWidth=2;cx.globalAlpha=.4+.6*k;cx.setLineDash([6,5]);
+    rr(ox+6*T-4,oy+2*T-4,T+8,T+8,10);cx.stroke();cx.setLineDash([]);cx.globalAlpha=1;
+  }
+}
+function selBox(){
+  if(!sel)return;
+  const [c,r]=sel.split(',').map(Number);
+  cx.strokeStyle=style==='night'?'#fff':style==='toy'?'#3b2a1a':'#2f6fe0';cx.lineWidth=2;cx.setLineDash([4,4]);
+  rr(ox+c*T+1,oy+r*T+1,T-2,T-2,6);cx.stroke();cx.setLineDash([]);
+}
+function draw(){
+  const p=ST[style];
+  ground(p);
+  belt([[2,2],[3,2],[4,2]],'h',p);belt([[8,2],[8,3]],'v',p);
+  for(const i of S.b1)item(i.k,ox+(2+i.s)*T,oy+2.5*T,p);
+  for(const i of S.b2)item(i.k,ox+8.5*T,oy+(2+i.s)*T,p);
+  drill(p);furnace(p);chest(p);inserter('ins1',5,p);inserter('ins2',7,p);
+  rings();selBox();
+}
+
+/* ---------- размер, цикл, ввод ---------- */
+function resize(){
+  dpr=Math.min(devicePixelRatio||1,2);
+  // показываем только занятую часть поля: колонки 0–9, ряды 0,6–5,5
+  const VC=9.2,VR=4.9,R0=.6;
+  const w=stage.clientWidth,h=Math.round(w*(VR/VC));
+  cv.style.height=h+'px';cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
+  W=w;H=h;T=Math.min(W/VC,H/VR);ox=(W-T*VC)/2+.1*T;oy=(H-T*VR)/2-R0*T;
+  cx.setTransform(dpr,0,0,dpr,0,0);
+}
+const ro=new ResizeObserver(resize);ro.observe(stage);resize();
+let last=performance.now();
+const elO=document.getElementById('c-ore'),elP=document.getElementById('c-plate'),info=document.getElementById('info');
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  step(dt);draw();
+  elO.textContent=S.mined;elP.textContent=S.chest;
+  if(sel){const id=BLD[sel];info.innerHTML='<b>'+NAME[id]+'</b>: '+describe(id)}
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+cv.addEventListener('click',e=>{
+  const r=cv.getBoundingClientRect(),c=Math.floor((e.clientX-r.left-ox)/T),rw=Math.floor((e.clientY-r.top-oy)/T),k=c+','+rw;
+  sel=BLD[k]?k:null;
+  if(!sel)info.textContent='Нажми на бур, манипулятор, печь или ящик.';
+});
+for(const b of document.querySelectorAll('.pick button'))b.addEventListener('click',()=>{
+  style=b.dataset.s;document.body.dataset.style=style;
+  for(const o of document.querySelectorAll('.pick button'))o.setAttribute('aria-pressed',o===b);
+  try{localStorage.setItem('dz-style',style)}catch(_){}
+});
+const th=document.getElementById('t-heat');
+th.addEventListener('click',()=>{heat=!heat;th.setAttribute('aria-pressed',heat)});
+try{const s=localStorage.getItem('dz-style');if(s&&ST[s])document.getElementById('s-'+s).click()}catch(_){}
+window.advance=sec=>{for(let i=0;i<sec*60;i++)step(1/60);draw();return window.render_game_to_text()};
+window.render_game_to_text=()=>JSON.stringify({t:+S.t.toFixed(1),mined:S.mined,chest:S.chest,b1:S.b1.length,b2:S.b2.length,drill:state('drill'),fur:state('fur'),furIn:S.fur.inp,furOut:S.fur.out,style});
+}
+</script>
+</body>
+</html>

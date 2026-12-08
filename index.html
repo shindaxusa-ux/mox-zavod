@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Завод</title>
+<meta name="claude:search" content="Браузерная 3D-игра про автоматизацию: инженер в каске копает руду, рубит деревья, крафтит постройки из железа, камня и дерева, ставит буры 2×2 прямо в печь, манипуляторы и ленты до склада. Всё топится углём, над постройкой без угля мигает значок. Песчаная карта с лесом, игрушечные модели, управление мышью и пальцем.">
+<meta name="description" content="Браузерная игра-автоматизация: копай, крафти, ставь буры, печи, манипуляторы и ленты, вези металл на склад.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+<canvas id="game" aria-label="Игровое поле"></canvas>
+
+<div id="hud">
+  <div id="stock" class="panel" aria-label="Запасы"></div>
+  <div id="task" class="panel" aria-live="polite"><small id="task-n"></small><b id="task-title"></b><p id="task-text"></p><span id="task-prog"></span><span id="task-goal"></span></div>
+</div>
+<div id="loading">Собираю завод…</div>
+
+<div id="info" class="panel" hidden>
+  <div class="ih"><b id="info-name"></b><button id="info-close" type="button" aria-label="Закрыть">×</button></div>
+  <p id="info-state"></p>
+  <div id="info-slots"></div>
+  <p id="info-text"></p>
+  <div class="ib"><button id="info-take" type="button" class="main">Забрать</button><button id="info-ore" type="button">Положить руду</button></div>
+  <div class="ib"><button id="info-rotate" type="button">Повернуть</button><button id="info-remove" type="button" class="danger">Разобрать</button></div>
+</div>
+
+<div id="craft" class="panel" hidden>
+  <div class="ih"><b>Крафт</b><button id="craft-close" type="button" aria-label="Закрыть">×</button></div>
+  <p class="cp" id="craft-help"></p>
+  <div id="craft-queue" aria-label="Очередь крафта"></div>
+  <div id="recipes"></div>
+</div>
+<div id="finale" hidden role="dialog" aria-modal="true" aria-labelledby="fin-title">
+  <div class="panel fin">
+    <small>Обучение пройдено</small>
+    <h2 id="fin-title">Завод сам привёз 100 железа</h2>
+    <div id="fin-stats"></div>
+    <p class="fin-lead">Эту игру я сделал как тестовое задание. Ниже — то же самое, только из моей работы.</p>
+    <ol class="fin-why">
+      <li><b>Ты начал с кирки, потом поставил бур.</b> Я так же убираю ручную работу: написал с Claude больше 15 программ для интернет-магазина. Сборка 200 заказов стала занимать 5 часов вместо 10, списания проверяются сами каждые 15 минут.</li>
+      <li><b>Ты следил, чтобы электростанции хватало угля.</b> Я с марта 2025 по ноябрь 2026 вёл операционку интернет-магазина, с марта 2026 — операционным директором, в команде 3–4 человека. Когда разом ушли несколько сотрудников и пришлось менять офис, за неделю нашёл новых людей и помещение.</li>
+      <li><b>Ты разобрался в незнакомой игре по ходу дела.</b> Я так же вхожу в новое: в Т-Банке за 8 месяцев получил два повышения, потом сам обучал новичков. Как эта игра собиралась вместе с ИИ, с его ошибками, — в разделе ниже.</li>
+    </ol>
+    <p class="fin-who">Анатолий Сары, 22 года · <a href="https://t.me/applepi22" target="_blank" rel="noopener">Telegram @applepi22</a> · <a href="https://shindaxusa-ux.github.io" target="_blank" rel="noopener">портфолио</a></p>
+    <div class="fin-more"><button type="button" data-about="wf">Как сделано с ИИ</button><button type="button" data-about="st">Стек</button></div>
+    <button id="fin-close" type="button" class="main">Играть дальше</button>
+  </div>
+</div>
+<button id="about-btn" type="button">AI Workflow · Стек</button>
+<div id="about" hidden role="dialog" aria-modal="true" aria-labelledby="ab-tab-wf">
+  <div class="panel ab">
+    <div class="ab-h">
+      <div class="ab-tabs" role="tablist">
+        <button id="ab-tab-wf" role="tab" type="button" data-tab="wf" aria-selected="true">AI Workflow</button>
+        <button id="ab-tab-st" role="tab" type="button" data-tab="st" aria-selected="false">Стек</button>
+      </div>
+      <button id="about-close" type="button" aria-label="Закрыть">×</button>
+    </div>
+    <div id="ab-wf" class="ab-body" role="tabpanel" aria-labelledby="ab-tab-wf"></div>
+    <div id="ab-st" class="ab-body" role="tabpanel" aria-labelledby="ab-tab-st" hidden></div>
+  </div>
+</div>
+<div id="hovertip" hidden></div>
+<div id="goal" hidden aria-hidden="true"></div>
+<div id="minebar" hidden aria-hidden="true"></div>
+<div id="keys" class="onlypc">WASD — идти · ПКМ (держать) — копать и разбирать · ЛКМ — строить, открыть · Ctrl+ЛКМ — забрать из печи и ящика · E — крафт · R — повернуть · Q — пипетка · F — подобрать</div>
+<div id="stick" aria-label="Джойстик: веди инженера"><i></i></div>
+
+<div id="dock">
+  <div id="toast" role="status"></div>
+  <div id="tip"></div>
+  <div class="bar panel">
+    <div id="tools"></div>
+    <div class="sep"></div>
+    <button id="craft-btn" class="tool small" type="button" title="Крафт (E)"><kbd>E</kbd><span class="ic">⚒</span><span class="nm">Крафт</span><span id="craft-q"></span></button>
+    <button id="rotate" class="tool small onlytouch" type="button"><span class="arr">➜</span><span class="nm">Поворот</span></button>
+    <button id="remove" class="tool small onlytouch" type="button"><span class="ic">✕</span><span class="nm">Разобрать</span></button>
+  </div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
